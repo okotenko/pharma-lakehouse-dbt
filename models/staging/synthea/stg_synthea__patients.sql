@@ -21,7 +21,7 @@ renamed as (
         city,
         county,
         state,
-        lpad(zip, 5, '0')                           as zip_code,
+        {{ clean_zip('zip') }}                      as zip_code,
         round(cast(lat as double), 2)               as latitude,
         round(cast(lon as double), 2)               as longitude,
         cast(healthcare_expenses as decimal(18, 2)) as healthcare_expenses,
