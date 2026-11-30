@@ -4,11 +4,11 @@
 **Date:** 2026-11-30
 
 ## Context
-Raw Synthea CSV files land in the Unity Catalog volume `bronze.landing.files`.
+Raw Synthea CSV files land in the Unity Catalog volume `pharma_<env>.bronze.landing`.
 dbt on Databricks could read them directly, either with `read_files()` inside a model or with the `streaming_table` materialization.
 
 ## Decision
-- A separate ingestion notebook (`ingestion/01_load_synthea_bronze`) loads every CSV into a Delta table in `bronze.synthea`.
+- A separate ingestion notebook (`ingestion/01_load_synthea_bronze`, parameter `env`) loads every CSV into a Delta table `pharma_<env>.bronze.synthea_<file>`.
 - All columns are loaded as `string`; typing happens in Silver staging.
 - Each row gets lineage metadata: `_source_file`, `_loaded_at`.
 - dbt reads Bronze only through `source()`.

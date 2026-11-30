@@ -17,7 +17,7 @@ Working in two places in parallel risks Git conflicts, overwritten dev tables an
 ## Rules
 1. Always `pull` before and `push` after working; never edit the same branch in UI and locally at the same time.
 2. Local and UI use the same dbt version (release track) as the dev environment.
-3. If dbt Core is ever used here: separate target schema (e.g. `dbt_okotenko_local`) and token only via environment variable — `token: "{{ env_var('DATABRICKS_TOKEN') }}"`; `profiles.yml` is never committed.
+3. If dbt Core is ever used here: separate target catalog (e.g. `pharma_local`) and token only via environment variable — `token: "{{ env_var('DATABRICKS_TOKEN') }}"`; `profiles.yml` is never committed.
 
 ## Alternatives considered
 - **dbt Core + local `profiles.yml`** — full control and no platform dependency, but a second setup to maintain (credentials, versions, target schemas).
