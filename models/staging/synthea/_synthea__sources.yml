@@ -1,0 +1,53 @@
+version: 2
+
+sources:
+  - name: synthea
+    description: Synthetic patient records (Synthea CSV export), loaded as strings by ingestion/01_load_synthea_bronze.
+    database: "{{ target.database }}"   # pharma_dev | pharma_prod
+    schema: bronze
+    tables:
+      - name: patients
+        identifier: synthea_patients
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: encounters
+        identifier: synthea_encounters
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: providers
+        identifier: synthea_providers
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: organizations
+        identifier: synthea_organizations
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: payers
+        identifier: synthea_payers
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: medications
+        identifier: synthea_medications
+      - name: procedures
+        identifier: synthea_procedures
+      - name: conditions
+        identifier: synthea_conditions
+      - name: payer_transitions
+        identifier: synthea_payer_transitions
+      - name: observations
+        identifier: synthea_observations
+      - name: immunizations
+        identifier: synthea_immunizations
+      - name: careplans
+        identifier: synthea_careplans
+      - name: imaging_studies
+        identifier: synthea_imaging_studies
+      - name: allergies
+        identifier: synthea_allergies
+      - name: devices
+        identifier: synthea_devices
