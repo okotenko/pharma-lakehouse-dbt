@@ -47,7 +47,19 @@ models:
     columns:
       - name: provider_id
         data_tests: [unique, not_null]
-      # TODO: relationships organization_id -> stg_synthea__organizations (after the model exists)
+      - name: organization_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__organizations')
+                field: organization_id
+
+  - name: stg_synthea__organizations
+    description: One row per organization.
+    columns:
+      - name: organization_id
+        data_tests: [unique, not_null]
 
   - name: stg_synthea__payers
     description: One row per payer, incl. the NO_INSURANCE pseudo-payer (is_uninsured).
