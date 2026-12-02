@@ -24,8 +24,118 @@ models:
               arguments:
                 to: ref('stg_synthea__patients')
                 field: patient_id
+      - name: provider_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__providers')
+                field: provider_id
+      - name: payer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__payers')
+                field: payer_id
       - name: encounter_class
         data_tests:
           - accepted_values:
               arguments:
                 values: ['ambulatory', 'emergency', 'inpatient', 'outpatient', 'urgentcare', 'wellness']
+
+  - name: stg_synthea__providers
+    description: One row per provider (clinician).
+    columns:
+      - name: provider_id
+        data_tests: [unique, not_null]
+      - name: organization_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__organizations')
+                field: organization_id
+
+  - name: stg_synthea__organizations
+    description: One row per organization.
+    columns:
+      - name: organization_id
+        data_tests: [unique, not_null]
+
+  - name: stg_synthea__payers
+    description: One row per payer, incl. the NO_INSURANCE pseudo-payer (is_uninsured).
+    columns:
+      - name: payer_id
+        data_tests: [unique, not_null]
+
+  - name: stg_synthea__medications
+    description: Medication orders, 1:1 with source. Known duplicates on the business key.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [patient_id, encounter_id, medication_code, medication_start_at]
+          config:
+            severity: warn
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "medication_stop_at is null or medication_stop_at >= medication_start_at"
+          config:
+            severity: warn
+    columns:
+      - name: encounter_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__encounters')
+                field: encounter_id
+
+  - name: stg_synthea__procedures
+    description: One row per procedure performed during an encounter.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [patient_id, encounter_id, procedure_code, procedure_at]
+    columns:
+      - name: encounter_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__encounters')
+                field: encounter_id
+
+  - name: stg_synthea__conditions
+    description: Diagnosed conditions with validity period; open conditions have no stop date.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [patient_id, encounter_id, condition_code]
+    columns:
+      - name: encounter_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__encounters')
+                field: encounter_id
+
+  - name: stg_synthea__payer_transitions
+    description: Insurance coverage periods per patient (yearly granularity). Base for SCD2 dimension.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "end_year >= start_year"
+    columns:
+      - name: patient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__patients')
+                field: patient_id
+      - name: payer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_synthea__payers')
+                field: payer_id

@@ -15,12 +15,16 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+vars:
+  # Synthea data ends 2020-04-28; ages and durations are computed as of this date, not current_date()
+  synthea_snapshot_date: '2020-04-28'
+
 # Catalog = environment (from connection), schema = layer (ADR-0001)
 models:
   pharma_lakehouse:
     staging:
       +schema: silver
       +materialized: view
-  #  marts:
-  #    +schema: gold
-  #    +materialized: table
+    marts:
+      +schema: gold
+      +materialized: table
