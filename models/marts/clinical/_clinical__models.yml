@@ -5,8 +5,10 @@ models:
     description: "Grain: one row per encounter (visit). Costs in USD."
     columns:
       - name: encounter_key
+        description: '{{ doc("encounter_key") }}'
         data_tests: [unique, not_null]
       - name: patient_key
+        description: '{{ doc("patient_key") }}'
         data_tests:
           - not_null
           - relationships:
@@ -14,49 +16,67 @@ models:
                 to: ref('dim_patient')
                 field: patient_key
       - name: provider_key
+        description: '{{ doc("provider_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_provider')
                 field: provider_key
       - name: organization_key
+        description: '{{ doc("organization_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_organization')
                 field: organization_key
       - name: payer_key
+        description: '{{ doc("payer_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_payer')
                 field: payer_key
       - name: encounter_code_key
+        description: '{{ doc("code_key_fk") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_code')
                 field: code_key
       - name: reason_code_key
+        description: '{{ doc("reason_code_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_code')
                 field: code_key
       - name: start_date_key
+        description: '{{ doc("date_key") }}'
         data_tests:
           - not_null
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: encounter_class
+        description: ambulatory, emergency, inpatient, outpatient, urgentcare or wellness.
+      - name: duration_minutes
+        description: Encounter duration from start to stop.
+      - name: total_claim_cost
+        description: '{{ doc("costs_usd") }} Total billed cost of the encounter.'
+      - name: payer_coverage
+        description: '{{ doc("costs_usd") }} Part of the cost covered by the payer.'
+      - name: patient_cost
+        description: '{{ doc("costs_usd") }} Out-of-pocket cost (total_claim_cost - payer_coverage).'
 
   - name: fct_medication
     description: "Grain: one row per medication order (patient x encounter x medication x start). Split source rows aggregated (source_rows > 1)."
     columns:
       - name: medication_order_key
+        description: Surrogate key (hash of patient_id, encounter_id, medication_code, start).
         data_tests: [unique, not_null]
       - name: encounter_key
+        description: '{{ doc("encounter_key") }}'
         data_tests:
           - not_null
           - relationships:
@@ -64,24 +84,38 @@ models:
                 to: ref('fct_encounter')
                 field: encounter_key
       - name: medication_code_key
+        description: '{{ doc("code_key_fk") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_code')
                 field: code_key
       - name: start_date_key
+        description: '{{ doc("date_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: is_ongoing
+        description: True if the order has no stop date (still active at the snapshot date).
+      - name: dispenses
+        description: Number of dispenses in the order.
+      - name: total_cost
+        description: '{{ doc("costs_usd") }} Total cost of all dispenses.'
+      - name: patient_cost
+        description: '{{ doc("costs_usd") }} Out-of-pocket cost (total_cost - payer_coverage).'
+      - name: source_rows
+        description: Number of source rows merged into this order (2 = split order in Synthea).
 
   - name: fct_procedure
     description: "Grain: one row per procedure performed. Provider, organization and payer inherited from the encounter."
     columns:
       - name: procedure_key
+        description: Surrogate key (hash of patient_id, encounter_id, procedure_code, procedure_at).
         data_tests: [unique, not_null]
       - name: encounter_key
+        description: '{{ doc("encounter_key") }}'
         data_tests:
           - not_null
           - relationships:
@@ -89,30 +123,37 @@ models:
                 to: ref('fct_encounter')
                 field: encounter_key
       - name: provider_key
+        description: '{{ doc("provider_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_provider')
                 field: provider_key
       - name: procedure_code_key
+        description: '{{ doc("code_key_fk") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_code')
                 field: code_key
       - name: procedure_date_key
+        description: '{{ doc("date_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: base_cost
+        description: '{{ doc("costs_usd") }} Cost of the procedure.'
 
   - name: fct_condition
     description: "Grain: one row per diagnosed condition (patient x encounter x condition). Active conditions have no stop date."
     columns:
       - name: condition_key
+        description: Surrogate key (hash of patient_id, encounter_id, condition_code).
         data_tests: [unique, not_null]
       - name: encounter_key
+        description: '{{ doc("encounter_key") }}'
         data_tests:
           - not_null
           - relationships:
@@ -120,24 +161,30 @@ models:
                 to: ref('fct_encounter')
                 field: encounter_key
       - name: condition_code_key
+        description: '{{ doc("code_key_fk") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_code')
                 field: code_key
       - name: start_date_key
+        description: '{{ doc("date_key") }}'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
       - name: stop_date_key
+        description: '{{ doc("date_key") }} Null while the condition is active.'
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: is_active
+        description: True if the condition has no stop date.
       - name: duration_days
+        description: Days from onset to stop, or to the snapshot date if still active.
         data_tests:
           - dbt_utils.expression_is_true:
               arguments:
