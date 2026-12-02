@@ -11,7 +11,7 @@ renamed as (
     select
         id                              as organization_id,
         {{ clean_name('name') }}        as organization_name,
-        address                         as organization_address,
+        address,
         city,
         state,
         {{ clean_zip('zip') }}          as zip_code,

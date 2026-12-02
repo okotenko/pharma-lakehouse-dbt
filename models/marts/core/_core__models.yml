@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: dim_patient
+    description: "Grain: one row per patient. Age as of the Synthea snapshot date (var synthea_snapshot_date)."
+    columns:
+      - name: patient_key
+        description: Surrogate key (hash of patient_id).
+        data_tests: [unique, not_null]
+      - name: patient_id
+        data_tests: [unique, not_null]
+      - name: age_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['0-17', '18-39', '40-64', '65+']
+
+  - name: dim_date
+    description: "Grain: one row per calendar day, 1909-01-01 to 2030-12-31."
+    columns:
+      - name: date_key
+        description: Integer key yyyymmdd.
+        data_tests: [unique, not_null]
+
+  - name: dim_code
+    description: "Grain: one row per code and code system (SNOMED-CT, RxNorm). Canonical description = most frequent in source."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [code_system, code]
+    columns:
+      - name: code_key
+        data_tests: [unique, not_null]
+      - name: code_system
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['SNOMED-CT', 'RxNorm']
+      - name: description_variants
+        description: Number of distinct source descriptions for this code (> 1 = DQ issue resolved here).
+  
+  - name: dim_organization
+    description: "Grain: one row per healthcare organization (hospital, clinic)."
+    columns:
+      - name: organization_key
+        description: Surrogate key (hash of organization_id).
+        data_tests: [unique, not_null]
+      - name: organization_id
+        data_tests: [unique, not_null]
+
+  - name: dim_payer
+    description: "Grain: one row per payer, incl. the NO_INSURANCE pseudo-payer (is_uninsured). Synthea pre-aggregated metrics excluded."
+    columns:
+      - name: payer_key
+        description: Surrogate key (hash of payer_id).
+        data_tests: [unique, not_null]
+      - name: payer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_provider
+    description: "Grain: one row per provider (clinician). Denormalized with organization name and city (star schema)."
+    columns:
+      - name: provider_key
+        description: Surrogate key (hash of provider_id).
+        data_tests: [unique, not_null]
+      - name: provider_id
+        data_tests: [unique, not_null]
