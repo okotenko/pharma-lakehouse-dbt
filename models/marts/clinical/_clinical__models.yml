@@ -1,0 +1,144 @@
+version: 2
+
+models:
+  - name: fct_encounter
+    description: "Grain: one row per encounter (visit). Costs in USD."
+    columns:
+      - name: encounter_key
+        data_tests: [unique, not_null]
+      - name: patient_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_patient')
+                field: patient_key
+      - name: provider_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_provider')
+                field: provider_key
+      - name: organization_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_organization')
+                field: organization_key
+      - name: payer_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_payer')
+                field: payer_key
+      - name: encounter_code_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: reason_code_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: start_date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fct_medication
+    description: "Grain: one row per medication order (patient x encounter x medication x start). Split source rows aggregated (source_rows > 1)."
+    columns:
+      - name: medication_order_key
+        data_tests: [unique, not_null]
+      - name: encounter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_encounter')
+                field: encounter_key
+      - name: medication_code_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: start_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fct_procedure
+    description: "Grain: one row per procedure performed. Provider, organization and payer inherited from the encounter."
+    columns:
+      - name: procedure_key
+        data_tests: [unique, not_null]
+      - name: encounter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_encounter')
+                field: encounter_key
+      - name: provider_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_provider')
+                field: provider_key
+      - name: procedure_code_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: procedure_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fct_condition
+    description: "Grain: one row per diagnosed condition (patient x encounter x condition). Active conditions have no stop date."
+    columns:
+      - name: condition_key
+        data_tests: [unique, not_null]
+      - name: encounter_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_encounter')
+                field: encounter_key
+      - name: condition_code_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: start_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: stop_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: duration_days
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
