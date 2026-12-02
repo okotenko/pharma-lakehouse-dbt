@@ -28,3 +28,6 @@ models:
     marts:
       +schema: gold
       +materialized: table
+      +persist_docs:          # .yml descriptions → Unity Catalog comments
+        relation: true
+        columns: true
