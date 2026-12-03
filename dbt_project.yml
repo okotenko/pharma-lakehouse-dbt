@@ -15,6 +15,11 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
+dispatch:
+  - macro_namespace: datavault4dbt
+    search_order: ['pharma_lakehouse', 'datavault4dbt']
+
+
 vars:
   # Synthea data ends 2020-04-28; ages and durations are computed as of this date, not current_date()
   synthea_snapshot_date: '2020-04-28'
@@ -25,6 +30,14 @@ models:
     staging:
       +schema: silver
       +materialized: view
+      faers:
+        +materialized: table    # millions of rows, read by several vault stages
+    raw_vault:                  # Data Vault 2.0 (ADR-0002, ADR-0008)
+      +schema: silver
+      +materialized: incremental
+      +incremental_strategy: append   # insert-only; datavault4dbt filters already loaded records
+      stages:
+        +materialized: view
     marts:
       +schema: gold
       +materialized: table

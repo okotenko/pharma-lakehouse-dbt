@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: hub_faers_case
+    description: "Hub: one row per FAERS case (business key caseid)."
+    columns:
+      - name: hk_faers_case_h
+        data_tests: [unique, not_null]
+
+  - name: hub_drug
+    description: "Hub: one row per drug (business key = active ingredient, fallback drug name; not yet RxNorm-normalized)."
+    columns:
+      - name: hk_drug_h
+        data_tests: [unique, not_null]
+
+  - name: hub_reaction
+    description: "Hub: one row per MedDRA preferred term."
+    columns:
+      - name: hk_reaction_h
+        data_tests: [unique, not_null]
+
+  - name: link_faers_case_drug
+    description: "Link: case <-> drug (incl. drug_seq as dependent child key)."
+    columns:
+      - name: hk_faers_case_drug_l
+        data_tests: [unique, not_null]
+      - name: hk_faers_case_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_faers_case')
+                field: hk_faers_case_h
+      - name: hk_drug_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_drug')
+                field: hk_drug_h
+
+  - name: link_faers_case_reaction
+    description: "Link: case <-> reaction."
+    columns:
+      - name: hk_faers_case_reaction_l
+        data_tests: [unique, not_null]
+      - name: hk_faers_case_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_faers_case')
+                field: hk_faers_case_h
+      - name: hk_reaction_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_reaction')
+                field: hk_reaction_h
+
+  - name: sat_faers_case_v0
+    description: "Satellite v0 on hub_faers_case: case attributes per load (quarter). Insert-only history."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_faers_case_h, ldts]
+
+  - name: sat_faers_case
+    description: "Satellite v1: sat_faers_case_v0 with load end date (ledts) and is_current."
+
+  - name: sat_faers_case_drug_v0
+    description: "Satellite v0 on link_faers_case_drug: drug role, dose, route per load."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_faers_case_drug_l, ldts]
+          config:
+            severity: warn
+
+  - name: sat_faers_case_drug
+    description: "Satellite v1: sat_faers_case_drug_v0 with load end date (ledts) and is_current."
