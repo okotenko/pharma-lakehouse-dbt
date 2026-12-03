@@ -95,6 +95,7 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 | [0005](docs/adr/0005-dbt-development-environments.md) | dbt development in Studio IDE, local work via platform-connected VS Code |
 | [0006](docs/adr/0006-star-schema-with-hash-keys.md) | Star schema with hash-based surrogate keys |
 | [0007](docs/adr/0007-faers-quarterly-files.md) | FAERS quarterly ASCII files as pharmacovigilance source |
+| [0008](docs/adr/0008-faers-raw-vault-design.md) | FAERS raw vault design (quarter as load date, hubs/links/satellites) |
 
 ## Run it
 

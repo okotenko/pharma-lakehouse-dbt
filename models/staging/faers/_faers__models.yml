@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_faers__case
+    description: "Grain: one case per quarter (latest case version of that quarter). Outcomes pivoted to flags; load_ts = quarter start."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [caseid, source_quarter]
+    columns:
+      - name: primaryid
+        data_tests: [not_null]
+      - name: caseid
+        data_tests: [not_null]
+      - name: load_ts
+        data_tests: [not_null]
+      - name: sex
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['M', 'F']
+              config:
+                severity: warn
+
+  - name: stg_faers__drug
+    description: "Grain: one drug line per case version and quarter. drug_bk = active ingredient, fallback drug name."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [primaryid, drug_seq, source_quarter]
+          config:
+            severity: warn
+    columns:
+      - name: drug_bk
+        data_tests: [not_null]
+      - name: drug_role
+        description: "PS = primary suspect, SS = secondary suspect, C = concomitant, I = interacting."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['PS', 'SS', 'C', 'I']
+              config:
+                severity: warn
+
+  - name: stg_faers__reaction
+    description: "Grain: one MedDRA preferred term per case version and quarter."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [primaryid, reaction_bk, source_quarter]
+    columns:
+      - name: reaction_bk
+        data_tests: [not_null]

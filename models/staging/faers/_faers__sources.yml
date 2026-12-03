@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: faers
+    description: FDA Adverse Event Reporting System, quarterly ASCII extracts loaded by ingestion/02_load_faers_bronze (one batch per _quarter).
+    database: "{{ target.database }}"   # pharma_dev | pharma_prod
+    schema: bronze
+    tables:
+      - name: demo
+        identifier: faers_demo
+        description: One row per case version (primaryid = caseid + caseversion).
+        columns:
+          - name: primaryid
+            data_tests: [not_null]
+          - name: caseid
+            data_tests: [not_null]
+      - name: drug
+        identifier: faers_drug
+      - name: reac
+        identifier: faers_reac
+      - name: outc
+        identifier: faers_outc
+      - name: indi
+        identifier: faers_indi
+      - name: ther
+        identifier: faers_ther
+      - name: rpsr
+        identifier: faers_rpsr
