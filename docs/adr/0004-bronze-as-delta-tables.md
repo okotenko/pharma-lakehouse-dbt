@@ -12,7 +12,7 @@ dbt on Databricks could read them directly, either with `read_files()` inside a 
 - All columns are loaded as `string`; typing happens in Silver staging.
 - Each row gets lineage metadata: `_source_file`, `_loaded_at`.
 - dbt reads Bronze only through `source()`.
-- Row counts are reconciled after each load (`setup/02_check_bronze_counts.sql`).
+- Row counts are reconciled after each load (`setup/01_check_synthea_bronze.sql`, `setup/02_check_faers_bronze.sql`).
 
 ## Alternatives considered
 - **`read_files()` inside dbt models** — no ingestion step, but no `source()`, freshness or source tests, and staging views would re-parse CSV files on every query.

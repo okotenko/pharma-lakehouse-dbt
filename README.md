@@ -94,11 +94,13 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 | [0004](docs/adr/0004-bronze-as-delta-tables.md) | Bronze as Delta tables loaded outside dbt |
 | [0005](docs/adr/0005-dbt-development-environments.md) | dbt development in Studio IDE, local work via platform-connected VS Code |
 | [0006](docs/adr/0006-star-schema-with-hash-keys.md) | Star schema with hash-based surrogate keys |
+| [0007](docs/adr/0007-faers-quarterly-files.md) | FAERS quarterly ASCII files as pharmacovigilance source |
 
 ## Run it
 
 1. **Databricks:** run `setup/00_create_catalogs.sql`; upload Synthea CSVs to `/Volumes/pharma_<env>/bronze/landing/synthea/`.
-2. **Bronze:** run `ingestion/01_load_synthea_bronze` (widget `env` = `dev` | `prod`), then `setup/02_check_bronze_counts.sql`.
+2. **Bronze:** run `ingestion/01_load_synthea_bronze` (widget `env` = `dev` | `prod`), then `setup/01_check_synthea_bronze.sql`.
+   FAERS: `ingestion/02_load_faers_bronze` (widgets `env`, `quarters`), then `setup/02_check_faers_bronze.sql`.
 3. **dbt:** connection catalog `pharma_<env>`, then
    ```bash
    dbt deps
@@ -125,7 +127,8 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 - [x] Bronze ingestion with row-count reconciliation
 - [x] Silver staging with data quality handling
 - [x] Gold Kimball star schema (7 dimensions, 4 facts)
-- [ ] Data Vault 2.0 in Silver on openFDA FAERS (datavault4dbt), quarterly loads with satellite history
+- [ ] FAERS bronze ingestion (quarterly ASCII files, 2024Q1–Q2)
+- [ ] Data Vault 2.0 in Silver on FAERS (datavault4dbt), quarterly loads with satellite history
 - [ ] Business vault: drug mapping to RxNorm, pharmacovigilance mart
 - [ ] Production job, source freshness, CI on pull requests
 
