@@ -19,6 +19,7 @@ dispatch:
   - macro_namespace: datavault4dbt
     search_order: ['pharma_lakehouse', 'datavault4dbt']
 
+
 vars:
   # Synthea data ends 2020-04-28; ages and durations are computed as of this date, not current_date()
   synthea_snapshot_date: '2020-04-28'

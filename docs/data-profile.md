@@ -68,3 +68,21 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 
 - **Week 1 (Kimball, Gold):** patients, providers, organizations, payers, encounters, medications, procedures, conditions, payer_transitions.
 - **Bronze only (later):** observations, immunizations, careplans, imaging_studies, allergies, devices.
+
+
+# Data Profile — FAERS (quarterly ASCII, 2024Q1–Q2)
+
+## Data quality issues and handling
+
+| Issue | Where | Handling (Silver / staging / vault) |
+|---|---|---|
+| Several versions of one case per quarter | DEMO (`caseid` + `caseversion`) | latest version per quarter (`qualify row_number()`), ADR-0008 |
+| Same case in several quarters | 35,529 cases in Q1 and Q2 | history in satellites (`ldts` = quarter start) |
+| Duplicate `drug_seq` within one report | DRUG: 762 groups (`primaryid`, `drug_seq`, quarter) | dbt test `severity: warn`; propagates to `sat_faers_case_drug_v0` |
+| Free-text drug names, no codes | DRUG (`drugname`, `prod_ai`) | `drug_bk = upper(trim(coalesce(prod_ai, drugname)))`; RxNorm mapping in business vault |
+| Partial dates (`YYYY`, `YYYYMM`) | DEMO, THER | `parse_faers_date()` → first day of period |
+| Age in mixed units (`YR`, `MON`, `DEC`, …) | DEMO | converted to `age_years` |
+| Weight in `LBS` | DEMO | converted to kg |
+| `UNK` as sex | DEMO | → `null` |
+
+**Satellite end dating:** `ledts` = next `ldts` − 1 ms (datavault4dbt default), e.g. Q1 row ends `2024-03-31 23:59:59.999`; current row ends `8888-12-31`.
