@@ -1,5 +1,7 @@
 -- Which ingredients prescribed to Synthea patients have FAERS safety signals?
--- Grain: ingredient x reaction, top 10 signals per ingredient by PRR. Long format for BI tools.
+-- Grain: ingredient x reaction, top 10 signals per ingredient. Long format for BI tools.
+-- Ranked by number of cases, not by PRR/ROR: extreme ratios come from rare preferred terms
+-- reported in a few multi-drug cases (every co-reported drug gets the same huge PRR).
 
 with exposure as (
     select
@@ -15,7 +17,7 @@ with exposure as (
 signals as (
     select
         *,
-        row_number() over (partition by ingredient_key order by prr desc, n_drug_event desc) as signal_rank
+        row_number() over (partition by ingredient_key order by n_drug_event desc, ror_ci_lower desc) as signal_rank
     from {{ ref('fct_ingredient_reaction_signal') }}
     where is_signal
 )

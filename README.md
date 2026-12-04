@@ -80,6 +80,7 @@ Profiling of all source files is documented in [docs/data-profile.md](docs/data-
 - **Split medication orders** — 315 orders stored as two rows (first dispense + continuation) are aggregated to one order; `source_rows` keeps the audit trail.
 - **Conflicting code descriptions** — 10+ codes with several descriptions resolved to a canonical one in `dim_code`.
 - **Format cleanup** — digits in person names, ZIP+4 / missing leading zeros, double spaces — handled by reusable macros (`clean_name`, `clean_zip`, `clean_text`).
+- **FAERS → RxNorm** — 96.7% of FAERS drug lines map exactly to RxNorm ingredients via RxNav; all 131 Synthea medication codes resolve (retired codes via RxNorm history).
 - **Known issues documented as tests** — `severity: warn` tests make accepted anomalies visible instead of hiding them.
 
 Tests: primary keys (`unique`, `not_null`), referential integrity (`relationships` on every fact foreign key), accepted values, grain checks (`unique_combination_of_columns`) and a singular SCD2 test (exactly one current coverage period per patient).
@@ -136,8 +137,8 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 - [x] Gold Kimball star schema (7 dimensions, 4 facts)
 - [x] FAERS bronze ingestion (quarterly ASCII files, 2024Q1–Q2)
 - [x] Data Vault 2.0 in Silver on FAERS (datavault4dbt), quarterly loads with satellite history
-- [ ] Business vault: drug mapping to RxNorm (RxNav)
-- [ ] Pharmacovigilance mart: disproportionality signals (PRR, ROR) linked to Synthea prescriptions
+- [x] Business vault: drug mapping to RxNorm (RxNav)
+- [x] Pharmacovigilance mart: disproportionality signals (PRR, ROR) linked to Synthea prescriptions
 - [ ] Production job, source freshness, CI on pull requests
 
 ## License

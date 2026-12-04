@@ -92,7 +92,7 @@ models:
         description: "Evans criteria: a >= 3, PRR >= 2, chi-square >= 4."
 
   - name: rpt_synthea_ingredient_signals
-    description: "Report: ingredients prescribed to Synthea patients with their top 10 FAERS signals (by PRR)."
+    description: "Report: ingredients prescribed to Synthea patients with their top 10 FAERS signals (most reported signals first)."
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:

@@ -85,3 +85,20 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 | `UNK` as sex | DEMO | → `null` |
 
 **Satellite end dating:** `ledts` = next `ldts` − 1 ms (datavault4dbt default), e.g. Q1 row ends `2024-03-31 23:59:59.999`; current row ends `8888-12-31`.
+
+## RxNorm mapping (RxNav, ADR-0009)
+
+| | Lookup values | Share |
+|---|---|---|
+| FAERS names: exact / normalized | 4,364 | 54% |
+| FAERS names: approximate | 2,792 | 35% |
+| FAERS names: no match / no ingredient | 855 | 11% |
+| Synthea RxNorm codes mapped | 131 of 131 | 100% (4 retired codes via RxNorm history) |
+
+Weighted by FAERS drug lines (`rpt_faers_rxnorm_match_rate`): **96.7% exact**, 2.1% approximate only, 0.8% below `min_reports = 3` (24,365 rare names), 0.4% not mapped.
+
+## Signals (2024Q1–Q2, ADR-0010)
+
+766,427 cases in analysis, 311,676 ingredient × reaction pairs with ≥ 3 cases, 210,004 (67%) flagged by Evans criteria.
+Sanity checks: semaglutide × nausea / vomiting (PRR 3.6 / 4.1) and isotretinoin × depression (PRR 6.0) flagged; adalimumab × injection site pain not flagged (PRR 1.0, masking by other injectables).
+Rare preferred terms in multi-drug cases produce PRR in the hundreds (e.g. schizencephaly for acetaminophen and amoxicillin, 11 cases each) — reports rank by case count.
