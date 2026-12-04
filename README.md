@@ -111,6 +111,7 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
    dbt deps
    dbt build
    ```
+4. **Checks:** setup/04_check_pharmacovigilance.sql after dbt build.
 
 ## Project structure
 
