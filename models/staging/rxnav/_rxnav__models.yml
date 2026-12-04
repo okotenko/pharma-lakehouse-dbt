@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: stg_rxnav__ingredient_lookup
+    description: "RxNorm ingredient per FAERS drug name component (lookup_type = name) or Synthea RxNorm code (lookup_type = rxcui)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [lookup_type, lookup_value, ingredient_rxcui]
+    columns:
+      - name: match_method
+        description: "exact = exact or normalized string match; approximate = RxNav approximate match; rxcui = code lookup; none / no_ingredient = not mapped."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['exact', 'approximate', 'rxcui', 'none', 'no_ingredient']
+
+  - name: stg_rxnav__ingredient
+    description: "One row per RxNorm ingredient (IN)."
+    columns:
+      - name: ingredient_rxcui
+        data_tests: [unique, not_null]

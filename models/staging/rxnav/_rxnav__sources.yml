@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: rxnav
+    description: RxNorm ingredient lookups from the NLM RxNav API, loaded by ingestion/03_load_rxnav_bronze (ADR-0009).
+    database: "{{ target.database }}"   # pharma_dev | pharma_prod
+    schema: bronze
+    tables:
+      - name: ingredient_lookup
+        identifier: rxnav_ingredient_lookup
+        description: One row per lookup value (FAERS drug name component or Synthea RxNorm code) and RxNorm ingredient.
+        columns:
+          - name: lookup_type
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ['name', 'rxcui']
+          - name: lookup_value
+            data_tests: [not_null]

@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: dim_ingredient
+    description: "Grain: one RxNorm ingredient (term type IN). Conformed dimension linking FAERS reports and Synthea prescriptions."
+    columns:
+      - name: ingredient_key
+        description: "Surrogate key: hash of ingredient_rxcui."
+        data_tests: [unique, not_null]
+      - name: ingredient_rxcui
+        description: "RxNorm concept unique identifier of the ingredient."
+        data_tests: [unique, not_null]
+      - name: ingredient_name
+        description: "RxNorm ingredient name (lower case)."
+      - name: is_in_faers
+        description: "Ingredient is mapped from at least one FAERS drug name."
+      - name: is_in_synthea
+        description: "Ingredient is part of at least one Synthea medication code."
+
+  - name: dim_reaction
+    description: "Grain: one MedDRA preferred term as reported in FAERS."
+    columns:
+      - name: reaction_key
+        description: "Surrogate key: hash of the preferred term."
+        data_tests: [unique, not_null]
+      - name: reaction_pt
+        description: "MedDRA preferred term (upper case, as in FAERS)."
+
+  - name: bridge_medication_ingredient
+    description: "Bridge: Synthea RxNorm medication code (clinical/branded drug) to its ingredients. Join fct_medication.medication_code_key."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [medication_code_key, ingredient_key]
+    columns:
+      - name: medication_code_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_code')
+                field: code_key
+      - name: ingredient_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ingredient')
+                field: ingredient_key
+
+  - name: fct_ingredient_reaction_signal
+    description: >
+      Grain: ingredient x reaction with at least pv_min_case_count FAERS cases. 2x2 contingency counts over
+      cases with a mapped suspect drug, disproportionality metrics (PRR, ROR) and signal flag (ADR-0010).
+      Statistical association in spontaneous reports, not proof of causality.
+    columns:
+      - name: ingredient_reaction_key
+        data_tests: [unique, not_null]
+      - name: ingredient_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ingredient')
+                field: ingredient_key
+      - name: reaction_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_reaction')
+                field: reaction_key
+      - name: n_drug_event
+        description: "a: cases with the ingredient and the reaction."
+      - name: n_drug_other
+        description: "b: cases with the ingredient, other reactions."
+      - name: n_other_event
+        description: "c: cases with the reaction, other ingredients."
+      - name: n_other_other
+        description: "d: cases with neither."
+      - name: n_total
+        description: "All cases in the analysis (a + b + c + d)."
+      - name: prr
+        description: "Proportional reporting ratio: (a/(a+b)) / (c/(c+d))."
+      - name: ror
+        description: "Reporting odds ratio: (a*d) / (b*c)."
+      - name: ror_ci_lower
+        description: "Lower bound of the 95% confidence interval of ROR. Signal if > 1."
+      - name: chi_square
+        description: "Pearson chi-square of the 2x2 table (1 degree of freedom, no Yates correction)."
+      - name: is_signal
+        description: "Evans criteria: a >= 3, PRR >= 2, chi-square >= 4."
+
+  - name: rpt_synthea_ingredient_signals
+    description: "Report: ingredients prescribed to Synthea patients with their top 10 FAERS signals (by PRR)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ingredient_key, signal_rank]
+
+  - name: rpt_faers_rxnorm_match_rate
+    description: "Report: RxNorm mapping coverage of FAERS drug names, weighted by drug lines."

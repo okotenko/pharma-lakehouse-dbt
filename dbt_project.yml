@@ -19,10 +19,13 @@ dispatch:
   - macro_namespace: datavault4dbt
     search_order: ['pharma_lakehouse', 'datavault4dbt']
 
-
 vars:
   # Synthea data ends 2020-04-28; ages and durations are computed as of this date, not current_date()
   synthea_snapshot_date: '2020-04-28'
+  # Pharmacovigilance signals (ADR-0010)
+  pv_suspect_roles: ['PS', 'SS']          # primary + secondary suspect drugs
+  pv_include_approximate_matches: false   # RxNav approximate matches excluded from signals
+  pv_min_case_count: 3                    # min. cases per ingredient x reaction pair
 
 # Catalog = environment (from connection), schema = layer (ADR-0001)
 models:
@@ -36,6 +39,12 @@ models:
       +schema: silver
       +materialized: incremental
       +incremental_strategy: append   # insert-only; datavault4dbt filters already loaded records
+      stages:
+        +materialized: view
+    business_vault:             # soft rules on top of the raw vault (ADR-0009)
+      +schema: silver
+      +materialized: incremental
+      +incremental_strategy: append
       stages:
         +materialized: view
     marts:
