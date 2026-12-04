@@ -19,6 +19,12 @@ models:
       - name: hk_reaction_h
         data_tests: [unique, not_null]
 
+  - name: hub_ingredient
+    description: "Hub: one row per RxNorm ingredient (business key = RxCUI of term type IN), source NLM RxNav."
+    columns:
+      - name: hk_ingredient_h
+        data_tests: [unique, not_null]
+
   - name: link_faers_case_drug
     description: "Link: case <-> drug (incl. drug_seq as dependent child key)."
     columns:
@@ -76,3 +82,13 @@ models:
 
   - name: sat_faers_case_drug
     description: "Satellite v1: sat_faers_case_drug_v0 with load end date (ledts) and is_current."
+
+  - name: sat_ingredient_v0
+    description: "Satellite v0 on hub_ingredient: RxNorm ingredient name."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_ingredient_h, ldts]
+
+  - name: sat_ingredient
+    description: "Satellite v1: sat_ingredient_v0 with load end date (ledts) and is_current."

@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: bv_drug_component
+    description: "Soft rule: FAERS drug_bk split into components ('\\' separator) with RxNorm lookup result. Includes unmapped components (match rate)."
+    columns:
+      - name: match_method
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['exact', 'approximate', 'none', 'no_ingredient', 'not_queried']
+
+  - name: bv_drug_ingredient
+    description: "Mapped drug_bk -> RxNorm ingredient pairs (one row per pair, exact match preferred)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [drug_bk, ingredient_rxcui]
+
+  - name: link_drug_ingredient
+    description: "Business vault link: hub_drug <-> hub_ingredient (RxNorm mapping via RxNav, ADR-0009)."
+    columns:
+      - name: hk_drug_ingredient_l
+        data_tests: [unique, not_null]
+      - name: hk_drug_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_drug')
+                field: hk_drug_h
+      - name: hk_ingredient_h
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('hub_ingredient')
+                field: hk_ingredient_h
+
+  - name: sat_drug_ingredient_v0
+    description: "Satellite v0 on link_drug_ingredient: how the mapping was found (match method, matched RxCUI and term type, approximate score)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [hk_drug_ingredient_l, ldts]
+
+  - name: sat_drug_ingredient
+    description: "Satellite v1: sat_drug_ingredient_v0 with load end date (ledts) and is_current."

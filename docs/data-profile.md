@@ -50,25 +50,24 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 
 | Issue | Where | Handling (Silver / staging) |
 |---|---|---|
-| Digits appended to person names (`José Eduardo181`) | patients, providers (all rows) | `clean_name()` — removes digits |
-| Digits in organization names are part of the name (`PCP148`, `HOSPITAL-1`) | organizations: 576 rows | `clean_text()` only — `clean_name()` would merge distinct clinics |
+| Digits appended to names (`José Eduardo181`) | patients (all rows) | `regexp_replace(first, '[0-9]', '')` |
 | PII: SSN, passport, driver's license | patients | excluded from Silver (GDPR-by-design) |
 | Full-row duplicates | observations: 442 | `qualify row_number() = 1` |
 | Duplicate business key (patient, encounter, code, date) | observations: 1,679; medications: 315 | aggregate to declared grain |
 | One code → several descriptions | encounters (5 codes), medications (3), procedures (4), observations (5), careplans (1) | canonical description in `dim_code` |
 | Double spaces in descriptions | ~16,000 rows | `regexp_replace(description, ' +', ' ')` |
 | `STOP < START` | medications: 5 rows | dbt test, `severity: warn` |
-| ZIP without leading zero (`6156`) | payers | `lpad(zip, 5, '0')` |
+| Inconsistent ZIP format: ZIP+4 (`01752-3586`), lost leading zero (`6156`) | providers, organizations, payers | `clean_zip()` → 5-digit ZIP |
 | Mixed value types (`numeric` / `text`) | observations | split into `value_numeric` / `value_text` |
 | Mixed date formats (date vs ISO timestamp `…Z`) | conditions, allergies, careplans vs. events | explicit casts in staging |
 | Duplicate SSN | patients: 1 | irrelevant (column excluded) |
-
 
 ## Scope
 
 - **Week 1 (Kimball, Gold):** patients, providers, organizations, payers, encounters, medications, procedures, conditions, payer_transitions.
 - **Bronze only (later):** observations, immunizations, careplans, imaging_studies, allergies, devices.
 
+---
 
 # Data Profile — FAERS (quarterly ASCII, 2024Q1–Q2)
 
@@ -86,3 +85,20 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 | `UNK` as sex | DEMO | → `null` |
 
 **Satellite end dating:** `ledts` = next `ldts` − 1 ms (datavault4dbt default), e.g. Q1 row ends `2024-03-31 23:59:59.999`; current row ends `8888-12-31`.
+
+## RxNorm mapping (RxNav, ADR-0009)
+
+| | Lookup values | Share |
+|---|---|---|
+| FAERS names: exact / normalized | 4,364 | 54% |
+| FAERS names: approximate | 2,792 | 35% |
+| FAERS names: no match / no ingredient | 855 | 11% |
+| Synthea RxNorm codes mapped | 131 of 131 | 100% (4 retired codes via RxNorm history) |
+
+Weighted by FAERS drug lines (`rpt_faers_rxnorm_match_rate`): **96.7% exact**, 2.1% approximate only, 0.8% below `min_reports = 3` (24,365 rare names), 0.4% not mapped.
+
+## Signals (2024Q1–Q2, ADR-0010)
+
+766,427 cases in analysis, 311,676 ingredient × reaction pairs with ≥ 3 cases, 210,004 (67%) flagged by Evans criteria.
+Sanity checks: semaglutide × nausea / vomiting (PRR 3.6 / 4.1) and isotretinoin × depression (PRR 6.0) flagged; adalimumab × injection site pain not flagged (PRR 1.0, masking by other injectables).
+Rare preferred terms in multi-drug cases produce PRR in the hundreds (e.g. schizencephaly for acetaminophen and amoxicillin, 11 cases each) — reports rank by case count.

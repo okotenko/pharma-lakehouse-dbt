@@ -1,6 +1,6 @@
 # pharma-lakehouse-dbt
 
-Lakehouse showcase on **Databricks + dbt**: medallion architecture with a Kimball star schema on synthetic healthcare data ([Synthea](https://synthetichealth.github.io/synthea/)).
+Lakehouse showcase on **Databricks + dbt**: medallion architecture with a Kimball star schema on synthetic healthcare data ([Synthea](https://synthetichealth.github.io/synthea/)) and a Data Vault 2.0 on real drug safety reports ([FDA FAERS](https://fis.fda.gov/extensions/FPD-QDE-FAERS/FPD-QDE-FAERS.html)), joined at RxNorm ingredient level into a pharmacovigilance mart.
 Built to demonstrate data engineering practices end to end — ingestion, layered modeling, data quality, testing, documentation and architecture decisions.
 
 ## Architecture
@@ -80,6 +80,7 @@ Profiling of all source files is documented in [docs/data-profile.md](docs/data-
 - **Split medication orders** — 315 orders stored as two rows (first dispense + continuation) are aggregated to one order; `source_rows` keeps the audit trail.
 - **Conflicting code descriptions** — 10+ codes with several descriptions resolved to a canonical one in `dim_code`.
 - **Format cleanup** — digits in person names, ZIP+4 / missing leading zeros, double spaces — handled by reusable macros (`clean_name`, `clean_zip`, `clean_text`).
+- **FAERS → RxNorm** — 96.7% of FAERS drug lines map exactly to RxNorm ingredients via RxNav; all 131 Synthea medication codes resolve (retired codes via RxNorm history).
 - **Known issues documented as tests** — `severity: warn` tests make accepted anomalies visible instead of hiding them.
 
 Tests: primary keys (`unique`, `not_null`), referential integrity (`relationships` on every fact foreign key), accepted values, grain checks (`unique_combination_of_columns`) and a singular SCD2 test (exactly one current coverage period per patient).
@@ -96,12 +97,15 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 | [0006](docs/adr/0006-star-schema-with-hash-keys.md) | Star schema with hash-based surrogate keys |
 | [0007](docs/adr/0007-faers-quarterly-files.md) | FAERS quarterly ASCII files as pharmacovigilance source |
 | [0008](docs/adr/0008-faers-raw-vault-design.md) | FAERS raw vault design (quarter as load date, hubs/links/satellites) |
+| [0009](docs/adr/0009-rxnorm-mapping-via-rxnav.md) | RxNorm ingredient mapping via RxNav in the business vault |
+| [0010](docs/adr/0010-disproportionality-signals.md) | Pharmacovigilance signals with disproportionality analysis (PRR, ROR) |
 
 ## Run it
 
 1. **Databricks:** run `setup/00_create_catalogs.sql`; upload Synthea CSVs to `/Volumes/pharma_<env>/bronze/landing/synthea/`.
 2. **Bronze:** run `ingestion/01_load_synthea_bronze` (widget `env` = `dev` | `prod`), then `setup/01_check_synthea_bronze.sql`.
    FAERS: `ingestion/02_load_faers_bronze` (widgets `env`, `quarters`), then `setup/02_check_faers_bronze.sql`.
+   RxNorm: `ingestion/03_load_rxnav_bronze` (widgets `env`, `min_reports`, `refresh`), then `setup/03_check_rxnav_bronze.sql`.
 3. **dbt:** connection catalog `pharma_<env>`, then
    ```bash
    dbt deps
@@ -114,11 +118,14 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 ├── ingestion/            # PySpark: landing volume → bronze Delta tables
 ├── setup/                # catalogs, schemas, volumes, reconciliation queries
 ├── models/
-│   ├── staging/synthea/  # silver: stg_synthea__*
+│   ├── staging/          # silver: stg_synthea__*, stg_faers__*, stg_rxnav__*
+│   ├── raw_vault/        # silver: hubs, links, satellites (datavault4dbt)
+│   ├── business_vault/   # silver: soft rules (RxNorm mapping)
 │   └── marts/
 │       ├── core/         # gold: dimensions
-│       └── clinical/     # gold: facts
-├── macros/               # text cleaning, generate_schema_name
+│       ├── clinical/     # gold: facts
+│       └── pharmacovigilance/  # gold: ingredient x reaction signals
+├── macros/               # text cleaning, FAERS dates, generate_schema_name
 ├── tests/                # singular tests
 └── docs/                 # data profile, ADRs
 ```
@@ -128,9 +135,10 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 - [x] Bronze ingestion with row-count reconciliation
 - [x] Silver staging with data quality handling
 - [x] Gold Kimball star schema (7 dimensions, 4 facts)
-- [ ] FAERS bronze ingestion (quarterly ASCII files, 2024Q1–Q2)
-- [ ] Data Vault 2.0 in Silver on FAERS (datavault4dbt), quarterly loads with satellite history
-- [ ] Business vault: drug mapping to RxNorm, pharmacovigilance mart
+- [x] FAERS bronze ingestion (quarterly ASCII files, 2024Q1–Q2)
+- [x] Data Vault 2.0 in Silver on FAERS (datavault4dbt), quarterly loads with satellite history
+- [x] Business vault: drug mapping to RxNorm (RxNav)
+- [x] Pharmacovigilance mart: disproportionality signals (PRR, ROR) linked to Synthea prescriptions
 - [ ] Production job, source freshness, CI on pull requests
 
 ## License
