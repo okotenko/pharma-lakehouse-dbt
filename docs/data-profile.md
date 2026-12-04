@@ -50,25 +50,24 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 
 | Issue | Where | Handling (Silver / staging) |
 |---|---|---|
-| Digits appended to person names (`José Eduardo181`) | patients, providers (all rows) | `clean_name()` — removes digits |
-| Digits in organization names are part of the name (`PCP148`, `HOSPITAL-1`) | organizations: 576 rows | `clean_text()` only — `clean_name()` would merge distinct clinics |
+| Digits appended to names (`José Eduardo181`) | patients (all rows) | `regexp_replace(first, '[0-9]', '')` |
 | PII: SSN, passport, driver's license | patients | excluded from Silver (GDPR-by-design) |
 | Full-row duplicates | observations: 442 | `qualify row_number() = 1` |
 | Duplicate business key (patient, encounter, code, date) | observations: 1,679; medications: 315 | aggregate to declared grain |
 | One code → several descriptions | encounters (5 codes), medications (3), procedures (4), observations (5), careplans (1) | canonical description in `dim_code` |
 | Double spaces in descriptions | ~16,000 rows | `regexp_replace(description, ' +', ' ')` |
 | `STOP < START` | medications: 5 rows | dbt test, `severity: warn` |
-| ZIP without leading zero (`6156`) | payers | `lpad(zip, 5, '0')` |
+| Inconsistent ZIP format: ZIP+4 (`01752-3586`), lost leading zero (`6156`) | providers, organizations, payers | `clean_zip()` → 5-digit ZIP |
 | Mixed value types (`numeric` / `text`) | observations | split into `value_numeric` / `value_text` |
 | Mixed date formats (date vs ISO timestamp `…Z`) | conditions, allergies, careplans vs. events | explicit casts in staging |
 | Duplicate SSN | patients: 1 | irrelevant (column excluded) |
-
 
 ## Scope
 
 - **Week 1 (Kimball, Gold):** patients, providers, organizations, payers, encounters, medications, procedures, conditions, payer_transitions.
 - **Bronze only (later):** observations, immunizations, careplans, imaging_studies, allergies, devices.
 
+---
 
 # Data Profile — FAERS (quarterly ASCII, 2024Q1–Q2)
 
