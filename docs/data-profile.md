@@ -64,8 +64,9 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 
 ## Scope
 
-- **Week 1 (Kimball, Gold):** patients, providers, organizations, payers, encounters, medications, procedures, conditions, payer_transitions.
-- **Bronze only (later):** observations, immunizations, careplans, imaging_studies, allergies, devices.
+- **Modeled (Silver staging → Gold star schema):** patients, providers, organizations, payers, encounters, medications, procedures, conditions, payer_transitions.
+- **Loaded to Bronze, not modeled yet:** observations, immunizations, careplans, imaging_studies, allergies, devices.
+- **Not loaded:** supplies (empty file).
 
 ---
 
@@ -96,6 +97,8 @@ Exception: `observations.ENCOUNTER` is null in 30,363 rows (patient-level observ
 | Synthea RxNorm codes mapped | 131 of 131 | 100% (4 retired codes via RxNorm history) |
 
 Weighted by FAERS drug lines (`rpt_faers_rxnorm_match_rate`): **96.7% exact**, 2.1% approximate only, 0.8% below `min_reports = 3` (24,365 rare names), 0.4% not mapped.
+
+Unmapped names are mostly non-US drugs and brands (RxNorm covers the US market): e.g. agomelatine, rebamipide, tegafur combinations, Diamicron (gliclazide), Temesta (lorazepam), plus placeholders such as INVESTIGATIONAL PRODUCT.
 
 ## Signals (2024Q1–Q2, ADR-0010)
 

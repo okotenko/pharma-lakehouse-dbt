@@ -1,36 +1,45 @@
 # pharma-lakehouse-dbt
 
-Lakehouse showcase on **Databricks + dbt**: medallion architecture with a Kimball star schema on synthetic healthcare data ([Synthea](https://synthetichealth.github.io/synthea/)) and a Data Vault 2.0 on real drug safety reports ([FDA FAERS](https://fis.fda.gov/extensions/FPD-QDE-FAERS/FPD-QDE-FAERS.html)), joined at RxNorm ingredient level into a pharmacovigilance mart.
-Built to demonstrate data engineering practices end to end — ingestion, layered modeling, data quality, testing, documentation and architecture decisions.
+A lakehouse on Databricks + dbt that joins synthetic patient records ([Synthea](https://synthetichealth.github.io/synthea/)) with real FDA adverse event reports ([FAERS](https://fis.fda.gov/extensions/FPD-QDE-FAERS/FPD-QDE-FAERS.html)) at RxNorm ingredient level. Synthea is modeled as a Kimball star schema, FAERS as a Data Vault 2.0, and both meet in a pharmacovigilance mart.
+
+I built it to practice the whole path from raw files to tested, documented models, and to write down why each decision was made (see the ADRs below).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph src[Source]
-        csv[Synthea CSV<br/>16 files]
+    subgraph src[Sources]
+        csv[Synthea CSV]
+        fda[FAERS quarterly files]
+        api[RxNav API]
     end
     subgraph bronze[Bronze · Delta]
-        vol[(Volume<br/>landing)]
-        raw[synthea_* tables<br/>all strings + lineage cols]
+        raw[synthea_* · faers_* · rxnav_*<br/>all strings + lineage cols]
     end
-    subgraph silver[Silver · dbt views]
-        stg[stg_synthea__*<br/>typed · cleaned · PII removed]
+    subgraph silver[Silver · dbt]
+        stg[staging<br/>typed · cleaned · PII removed]
+        rv[raw vault<br/>hubs · links · satellites]
+        bv[business vault<br/>RxNorm mapping]
     end
     subgraph gold[Gold · dbt tables]
-        dims[dim_patient · dim_provider<br/>dim_organization · dim_payer<br/>dim_patient_payer SCD2<br/>dim_date · dim_code]
-        facts[fct_encounter · fct_medication<br/>fct_procedure · fct_condition]
+        kim[Kimball star schema<br/>Synthea]
+        pv[pharmacovigilance<br/>signals by ingredient]
     end
-    csv --> vol
-    vol -->|PySpark notebook| raw
-    raw -->|dbt source| stg --> dims & facts
+    csv & fda & api -->|PySpark notebooks| raw
+    raw --> stg
+    stg --> kim
+    stg --> rv --> bv --> pv
+    kim --> pv
 ```
 
 | Layer | Location | Built by | Content |
 |---|---|---|---|
-| Bronze | `pharma_<env>.bronze` | PySpark notebook | raw CSV as Delta tables, all columns `string`, `_source_file`, `_loaded_at` |
-| Silver | `pharma_<env>.silver` | dbt (views) | typing, renaming, cleaning, PII exclusion |
-| Gold | `pharma_<env>.gold` | dbt (tables) | Kimball star schema: 7 dimensions, 4 facts |
+| Bronze | `pharma_<env>.bronze` | PySpark notebooks | source files and API results as Delta tables, all columns `string`, `_source_file`, `_loaded_at` |
+| Silver (staging) | `pharma_<env>.silver` | dbt (views, FAERS tables) | typing, renaming, cleaning, PII exclusion |
+| Silver (vault) | `pharma_<env>.silver` | dbt (datavault4dbt) | FAERS raw vault, RxNorm business vault |
+| Gold | `pharma_<env>.gold` | dbt (tables) | Kimball star schema (7 dimensions, 4 facts), pharmacovigilance mart |
+
+New to the data? Start with the [data guide](docs/data-guide.md): sources, vocabulary, how Synthea and FAERS connect, example queries.
 
 Environments are separated by **catalog** (`pharma_dev`, `pharma_prod`), layers by **schema** — following Databricks Unity Catalog governance guidance ([ADR-0001](docs/adr/0001-catalog-per-environment.md)).
 
@@ -39,8 +48,8 @@ Environments are separated by **catalog** (`pharma_dev`, `pharma_prod`), layers 
 | | |
 |---|---|
 | Platform | Databricks Free Edition, Unity Catalog, Delta Lake, Serverless SQL Warehouse |
-| Transformation | dbt platform (Fusion engine), dbt_utils |
-| Ingestion | PySpark notebook (`read_files`) |
+| Transformation | dbt platform (Fusion engine), dbt_utils, datavault4dbt |
+| Ingestion | PySpark notebooks (`read_files`, FAERS zip download, RxNav REST API) |
 | Version control | GitHub, feature branches + pull requests, Conventional Commits |
 
 ## Data model (Gold)
@@ -102,22 +111,22 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 
 ## Run it
 
-1. **Databricks:** run `setup/00_create_catalogs.sql`; upload Synthea CSVs to `/Volumes/pharma_<env>/bronze/landing/synthea/`.
-2. **Bronze:** run `ingestion/01_load_synthea_bronze` (widget `env` = `dev` | `prod`), then `setup/01_check_synthea_bronze.sql`.
-   FAERS: `ingestion/02_load_faers_bronze` (widgets `env`, `quarters`), then `setup/02_check_faers_bronze.sql`.
-   RxNorm: `ingestion/03_load_rxnav_bronze` (widgets `env`, `min_reports`, `refresh`), then `setup/03_check_rxnav_bronze.sql`.
+1. **Databricks:** run `setup/00_create_catalogs`; upload Synthea CSVs to `/Volumes/pharma_<env>/bronze/landing/synthea/`.
+2. **Bronze:** run `ingestion/01_load_synthea_bronze` (widget `env` = `dev` | `prod`), then `setup/01_check_synthea_bronze`.
+   FAERS: `ingestion/02_load_faers_bronze` (widgets `env`, `quarters`), then `setup/02_check_faers_bronze`.
+   RxNorm: `ingestion/03_load_rxnav_bronze` (widgets `env`, `min_reports`, `refresh`), then `setup/03_check_rxnav_bronze`.
 3. **dbt:** connection catalog `pharma_<env>`, then
    ```bash
    dbt deps
    dbt build
    ```
-4. **Checks:** setup/04_check_pharmacovigilance.sql after dbt build.
+4. **Checks:** `setup/04_check_pharmacovigilance.sql` after `dbt build`.
 
 ## Project structure
 
 ```
 ├── ingestion/            # PySpark: landing volume → bronze Delta tables
-├── setup/                # catalogs, schemas, volumes, reconciliation queries
+├── setup/                # catalogs, schemas, volumes, reconciliation and post-build checks
 ├── models/
 │   ├── staging/          # silver: stg_synthea__*, stg_faers__*, stg_rxnav__*
 │   ├── raw_vault/        # silver: hubs, links, satellites (datavault4dbt)
@@ -140,7 +149,9 @@ Tests: primary keys (`unique`, `not_null`), referential integrity (`relationship
 - [x] Data Vault 2.0 in Silver on FAERS (datavault4dbt), quarterly loads with satellite history
 - [x] Business vault: drug mapping to RxNorm (RxNav)
 - [x] Pharmacovigilance mart: disproportionality signals (PRR, ROR) linked to Synthea prescriptions
-- [ ] Production job, source freshness, CI on pull requests
+- [x] Production job (dbt platform, separate dev / prod catalogs)
+- [ ] Databricks workflow: ingestion notebooks → dbt build in one job
+- [ ] Source freshness, CI on pull requests
 
 ## License
 

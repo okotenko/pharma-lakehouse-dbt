@@ -22,7 +22,7 @@ Databricks Free Edition can reach the NLM RxNav REST API (no key, max. 20 reques
 
 ## Alternatives considered
 - **Python model / UDF calling the API inside dbt** — non-deterministic builds, rate limits on every run, secrets/network inside transformations.
-- **Full RxNorm release files** — exact and offline, but requires a UMLS license and a 1+ GB load; overkill for a showcase.
+- **Full RxNorm release files** — exact and offline, but requires a UMLS license and a 1+ GB load; too heavy for a portfolio project.
 - **String matching against Synthea descriptions only** — covers only drugs present in Synthea, no normalization of brands and salts.
 
 ## Consequences
