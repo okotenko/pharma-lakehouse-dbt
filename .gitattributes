@@ -1,0 +1,4 @@
+# GitHub language stats (Linguist)
+*.sql              linguist-detectable=true
+ingestion/*.ipynb  linguist-language=Python
+setup/*.ipynb      linguist-language=SQL
